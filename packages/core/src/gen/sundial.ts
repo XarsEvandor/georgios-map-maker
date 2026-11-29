@@ -86,7 +86,7 @@ export function shadowRotation(numeral: number): number {
  */
 export function shadowStyle(radius: number): Pick<SundialShadow, "length" | "width" | "alpha"> {
   // Longer past the numerals and heavier at the base than a watch hand (the GM: it should still read as the tower's shadow).
-  return { length: radius + 3, width: Math.max(2.4, Math.min(4.5, radius * 0.3)), alpha: 0.82 };
+  return { length: radius + 3.5, width: Math.max(2.4, Math.min(4.5, radius * 0.3)), alpha: 0.82 };
 }
 
 export function dialGeometry(spec: SundialPlan, at: Vec, radius: number, towerR: number): Omit<SundialOut, "cast"> {

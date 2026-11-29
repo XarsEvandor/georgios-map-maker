@@ -75,7 +75,7 @@ describe("the dial", () => {
     expect(geo.stopped).toBe(7);
     expect(geo.shadow.from).toBe(4);
     // A clock hand: narrow whatever the tower's girth, dark, out past the ring.
-    expect(geo.shadow.length).toBeCloseTo(11);
+    expect(geo.shadow.length).toBeCloseTo(11.5);
     expect(geo.shadow.width).toBeCloseTo(2.4);
     expect(geo.shadow.alpha).toBeGreaterThan(0.75);
   });

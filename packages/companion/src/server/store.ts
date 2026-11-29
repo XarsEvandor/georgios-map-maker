@@ -65,18 +65,19 @@ export interface Label {
 
 /**
  * A sundial's shadow as a clock hand, on the upper half of an image twice its reach (the tile pivots on
- * its centre, the tower): a short straight shank from the tower's wall, then a straight taper to a point
- * past the ring. Dark and crisp, fading only at the very tip.
+ * its centre, the tower): a long straight shaft from the tower's wall across the ring, then a short taper to
+ * a point beyond it (the GM: not an arrow, it should not be dead obvious). Dark and crisp, softening toward
+ * the end.
  */
 export async function drawShadow(sh: SundialShadow, pps: number): Promise<Buffer> {
   const L = Math.max(pps, Math.round(sh.length * pps)), W = Math.max(16, Math.round(sh.width * pps * 1.25));
   const cx = W / 2, yWall = L - sh.from * pps, yTip = Math.max(2, L * 0.02);
   const half = (sh.width * pps) / 2;
-  const yShoulder = yWall - (yWall - yTip) * 0.18;
+  const yShoulder = yWall - (yWall - yTip) * 0.72;
   const f = (n: number) => n.toFixed(1);
   const a = sh.alpha.toFixed(2);
   const svg = `<svg width="${W}" height="${2 * L}" xmlns="http://www.w3.org/2000/svg">`
-    + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#07070b" stop-opacity="${a}"/><stop offset="0.86" stop-color="#07070b" stop-opacity="${a}"/><stop offset="1" stop-color="#07070b" stop-opacity="0.2"/></linearGradient></defs>`
+    + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#07070b" stop-opacity="${a}"/><stop offset="0.7" stop-color="#07070b" stop-opacity="${a}"/><stop offset="1" stop-color="#07070b" stop-opacity="0.15"/></linearGradient></defs>`
     + `<path d="M${f(cx - half)} ${f(yWall)} L${f(cx + half)} ${f(yWall)} L${f(cx + half)} ${f(yShoulder)} L${f(cx)} ${f(yTip)} L${f(cx - half)} ${f(yShoulder)} Z" fill="url(#g)"/></svg>`;
   return sharp(Buffer.from(svg)).blur(0.6).png().toBuffer();
 }

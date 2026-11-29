@@ -74,10 +74,10 @@ describe("the dial", () => {
     expect(geo.gems.map((g) => g.color)).toEqual(["topaz", "ruby", "sapphire"]);
     expect(geo.stopped).toBe(7);
     expect(geo.shadow.from).toBe(4);
-    // A clock hand: narrow whatever the tower's girth, dark, out past the ring.
-    expect(geo.shadow.length).toBeCloseTo(11.5);
+    // A long soft band: twice the ring's radius, a few squares wide whatever the tower's girth.
+    expect(geo.shadow.length).toBeCloseTo(16);
     expect(geo.shadow.width).toBeCloseTo(2.4);
-    expect(geo.shadow.alpha).toBeGreaterThan(0.75);
+    expect(geo.shadow.alpha).toBeCloseTo(0.6);
   });
   it("lights the gems in their order, starts over on a gem out of turn once one burns, and ignores plain numerals", () => {
     expect(shadowRests(gems, 0, 12)).toEqual({ progress: 0, event: "none" });

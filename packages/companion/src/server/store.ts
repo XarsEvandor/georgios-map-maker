@@ -64,22 +64,22 @@ export interface Label {
 }
 
 /**
- * A sundial's shadow as a clock hand, on the upper half of an image twice its reach (the tile pivots on
- * its centre, the tower): a long straight shaft from the tower's wall across the ring, then a short taper to
- * a point beyond it (the GM: not an arrow, it should not be dead obvious). Dark and crisp, softening toward
- * the end.
+ * A sundial's shadow as a shadow, on the upper half of an image twice its reach (the tile pivots on its
+ * centre, the tower): a band of even width from the tower's wall far across the plaza, with a rounded end
+ * like the tower that throws it, soft-edged and half-transparent, fainter the further it reaches. Nothing
+ * about it points: the watchers read which numeral the band crosses.
  */
 export async function drawShadow(sh: SundialShadow, pps: number): Promise<Buffer> {
   const L = Math.max(pps, Math.round(sh.length * pps)), W = Math.max(16, Math.round(sh.width * pps * 1.25));
-  const cx = W / 2, yWall = L - sh.from * pps, yTip = Math.max(2, L * 0.02);
   const half = (sh.width * pps) / 2;
-  const yShoulder = yWall - (yWall - yTip) * 0.72;
+  const blur = Math.max(2, pps * 0.07);
+  const cx = W / 2, yWall = L - sh.from * pps, yEnd = Math.max(half + blur * 2, L * 0.02 + half);
   const f = (n: number) => n.toFixed(1);
-  const a = sh.alpha.toFixed(2);
+  const a = (k: number) => (sh.alpha * k).toFixed(2);
   const svg = `<svg width="${W}" height="${2 * L}" xmlns="http://www.w3.org/2000/svg">`
-    + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#07070b" stop-opacity="${a}"/><stop offset="0.7" stop-color="#07070b" stop-opacity="${a}"/><stop offset="1" stop-color="#07070b" stop-opacity="0.15"/></linearGradient></defs>`
-    + `<path d="M${f(cx - half)} ${f(yWall)} L${f(cx + half)} ${f(yWall)} L${f(cx + half)} ${f(yShoulder)} L${f(cx)} ${f(yTip)} L${f(cx - half)} ${f(yShoulder)} Z" fill="url(#g)"/></svg>`;
-  return sharp(Buffer.from(svg)).blur(0.6).png().toBuffer();
+    + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#07070b" stop-opacity="${a(1)}"/><stop offset="0.55" stop-color="#07070b" stop-opacity="${a(0.85)}"/><stop offset="1" stop-color="#07070b" stop-opacity="${a(0.45)}"/></linearGradient></defs>`
+    + `<path d="M${f(cx - half)} ${f(yWall)} L${f(cx + half)} ${f(yWall)} L${f(cx + half)} ${f(yEnd)} A${f(half)} ${f(half)} 0 0 0 ${f(cx - half)} ${f(yEnd)} Z" fill="url(#g)"/></svg>`;
+  return sharp(Buffer.from(svg)).blur(blur).png().toBuffer();
 }
 
 export class MapStore {

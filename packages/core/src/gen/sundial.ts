@@ -79,14 +79,14 @@ export function shadowRotation(numeral: number): number {
 
 /** The dial's geometry round a pivot: numerals on the ring, the gems a square inside it, the shadow from the tower's wall (`towerR`) out past the ring. */
 /**
- * The look of the shadow for a dial of `radius` squares: a clock hand, long and narrow, dark and
- * crisp, from the tower's wall out past the ring (the GM's words: "long, narrow and prominent like a
- * clock hand"). Used when a dial is generated and again when its image is drawn, so the look follows
- * the code, not the saved map.
+ * The look of the shadow for a dial of `radius` squares: a real shadow, a long soft band as wide as a
+ * stretch of the tower's wall, running from the wall right across the plaza, twice the ring's radius
+ * (the GM, after three pointer-like tries: it must not be "dead obvious"; the watchers read which
+ * numeral the band crosses). Used when a dial is generated and again when its image is drawn, so the
+ * look follows the code, not the saved map.
  */
 export function shadowStyle(radius: number): Pick<SundialShadow, "length" | "width" | "alpha"> {
-  // Longer past the numerals and heavier at the base than a watch hand (the GM: it should still read as the tower's shadow).
-  return { length: radius + 3.5, width: Math.max(2.4, Math.min(4.5, radius * 0.3)), alpha: 0.82 };
+  return { length: Math.max(radius + 4, radius * 2), width: Math.max(2.4, Math.min(4.5, radius * 0.3)), alpha: 0.6 };
 }
 
 export function dialGeometry(spec: SundialPlan, at: Vec, radius: number, towerR: number): Omit<SundialOut, "cast"> {

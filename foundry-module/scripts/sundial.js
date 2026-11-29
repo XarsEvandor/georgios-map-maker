@@ -4,7 +4,8 @@
  * shadow has to rest on them (the GM's secret). The shadow is a tile pivoting on the tower; each
  * gem has a hidden light; the gate to the stair is a locked door wall. The GM cranks the shadow
  * here, one numeral at a time, forward or back: the next gem in order lights when the shadow rests
- * on it, a gem out of turn puts them all out. The frozen cast moves with the machine: a crank
+ * on it; a gem out of turn, once one burns, throws the machine back to the start as the reset does
+ * (nothing happens while none burns yet). The frozen cast moves with the machine: a crank
  * forward is a round they live through (where they stand, their HP and their conditions are
  * remembered in the scene flag `rewind`), a crank back takes the last such round away from them
  * (they walk back, wounds close, conditions lift); reset takes them back to the first. The gate is
@@ -23,7 +24,7 @@ export function shadowRotation(numeral) {
 
 const wrap = (n) => ((((n - 1) % 12) + 12) % 12) + 1;
 
-/** What happens when the shadow rests on `numeral` with `progress` gems lit: lit, done, wrong (all out) or none. */
+/** What happens when the shadow rests on `numeral` with `progress` gems lit: lit, done, wrong (start over) or none. */
 export function shadowRests(gems, progress, numeral) {
   const i = gems.findIndex((g) => wrap(g.numeral) === wrap(numeral));
   if (i < 0 || i < progress) return { progress, event: "none" };
@@ -31,7 +32,8 @@ export function shadowRests(gems, progress, numeral) {
     const p = progress + 1;
     return { progress: p, event: p === gems.length ? "done" : "lit" };
   }
-  return { progress: 0, event: "wrong" };
+  // A gem out of turn: nothing while the sequence has not begun, otherwise everything starts over.
+  return progress ? { progress: 0, event: "wrong" } : { progress, event: "none" };
 }
 
 /** The sundial of a scene, or undefined. */
@@ -113,6 +115,8 @@ export async function crank(steps = 1, scene = canvas?.scene) {
   let back = 0;
   if (n > 0) await remember(scene);
   else if (n < 0) back = await rewind(scene);
+  // A gem out of turn throws the brake: the machine goes back to the start, the frozen as the party found them.
+  if (r.event === "wrong") return resetSundial(scene, "wrong");
   const out = await setShadow({ shadow: numeral, progress: r.progress }, scene, r.event);
   if (n < 0) ui.notifications.info(back ? "The frozen walk back a round: wounds close, conditions lift." : "The frozen have no round to take back.");
   return out;
@@ -141,7 +145,7 @@ export async function setShadow({ shadow, progress }, scene = canvas?.scene, eve
   const said = {
     lit: `The ${gem?.color ?? ""} gem burns steady (${lit} of ${sd.gems.length}).`,
     done: "Every gem burns steady: the puzzle is solved.",
-    wrong: "The gems go dark.",
+    wrong: "A gem out of turn: the gems go dark and the machine throws itself back to the start, the frozen as the party found them.",
     none: lit ? `${lit} of ${sd.gems.length} steady.` : "The gems stay dark.",
     set: done ? "Every gem burns steady." : lit ? `${lit} of ${sd.gems.length} steady.` : "The gems are dark.",
   }[event] ?? "";
@@ -150,7 +154,7 @@ export async function setShadow({ shadow, progress }, scene = canvas?.scene, eve
 }
 
 /** Back to the start: the shadow where the map put it, the gems dark, the frozen as the party found them. */
-export async function resetSundial(scene = canvas?.scene) {
+export async function resetSundial(scene = canvas?.scene, event = "set") {
   const sd = sundialOf(scene);
   if (!sd) throw new Error("this scene has no sundial");
   const past = scene.getFlag(MODULE_ID, "rewind") ?? [];
@@ -158,7 +162,7 @@ export async function resetSundial(scene = canvas?.scene) {
     await restoreCast(scene, past[0].tokens);
     await scene.unsetFlag(MODULE_ID, "rewind");
   }
-  return setShadow({ shadow: sd.stopped, progress: 0 }, scene, "set");
+  return setShadow({ shadow: sd.stopped, progress: 0 }, scene, event);
 }
 
 /** A small window for the GM: back and forward a numeral, the shadow's standing, the gems in order, the secret, reset. */
@@ -176,7 +180,7 @@ export function sundialDialog() {
       const gems = d.gems.map((g, i) => `<span style="color:${i < lit ? "#e8c84a" : "#777"}">${i + 1}. ${g.color} ${ROMAN[g.numeral - 1]}${i < lit ? " (lit)" : ""}</span>`).join(" &middot; ");
       const state = lit >= d.gems.length ? "solved" : `${lit} of ${d.gems.length} steady`;
       const rounds = (canvas?.scene?.getFlag(MODULE_ID, "rewind") ?? []).length;
-      return `<section class="gmm-sundial-body" style="padding:6px 8px;display:flex;flex-direction:column;gap:6px">${row}<p style="margin:4px 0 0">${gems}</p><p style="margin:0;font-size:0.9em">${state}. The gate is yours to open (right-click the door).</p><p style="margin:0;font-size:0.9em">${rounds} round${rounds === 1 ? "" : "s"} of the frozen remembered; back takes the last one away (place, HP, conditions).</p><p style="margin:0;font-size:0.85em;opacity:0.8">Secret: the shadow must rest on them in that order, forward or back.</p><div style="display:flex;justify-content:flex-end"><button type="button" data-reset="1" title="Shadow back where the map put it, gems dark, the frozen as the party found them">reset</button></div></section>`;
+      return `<section class="gmm-sundial-body" style="padding:6px 8px;display:flex;flex-direction:column;gap:6px">${row}<p style="margin:4px 0 0">${gems}</p><p style="margin:0;font-size:0.9em">${state}. The gate is yours to open (right-click the door).</p><p style="margin:0;font-size:0.9em">${rounds} round${rounds === 1 ? "" : "s"} of the frozen remembered; back takes the last one away (place, HP, conditions).</p><p style="margin:0;font-size:0.85em;opacity:0.8">Secret: the shadow must rest on them in that order, forward or back. A gem out of turn (once one burns) throws the machine back to the start by itself.</p><div style="display:flex;justify-content:flex-end"><button type="button" data-reset="1" title="Shadow back where the map put it, gems dark, the frozen as the party found them">reset</button></div></section>`;
     }
     _replaceHTML(html, content) {
       content.innerHTML = html;

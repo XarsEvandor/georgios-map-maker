@@ -78,6 +78,16 @@ export function shadowRotation(numeral: number): number {
 }
 
 /** The dial's geometry round a pivot: numerals on the ring, the gems a square inside it, the shadow from the tower's wall (`towerR`) out past the ring. */
+/**
+ * The look of the shadow for a dial of `radius` squares: a clock hand, long and narrow, dark and
+ * crisp, from the tower's wall out past the ring (the GM's words: "long, narrow and prominent like a
+ * clock hand"). Used when a dial is generated and again when its image is drawn, so the look follows
+ * the code, not the saved map.
+ */
+export function shadowStyle(radius: number): Pick<SundialShadow, "length" | "width" | "alpha"> {
+  return { length: radius + 1.6, width: Math.max(1.2, Math.min(2.4, radius * 0.1)), alpha: 0.82 };
+}
+
 export function dialGeometry(spec: SundialPlan, at: Vec, radius: number, towerR: number): Omit<SundialOut, "cast"> {
   const R = radius;
   const point = (n: number, r: number): Vec => {
@@ -92,7 +102,7 @@ export function dialGeometry(spec: SundialPlan, at: Vec, radius: number, towerR:
   });
   const gems: SundialGem[] = spec.gems.map((g) => ({ numeral: g.numeral, color: g.color, at: point(g.numeral, R - 1), rgb: GEM_RGB[g.color] }));
   const from = Math.max(0.5, Math.min(towerR, R - 1.5));
-  const shadow: SundialShadow = { from, length: R + 1.3, width: Math.max(1.2, from * 1.7), alpha: 0.55 };
+  const shadow: SundialShadow = { from, ...shadowStyle(R) };
   return { at, radius: R, stopped: spec.stopped, shadow, gems, etchings };
 }
 
@@ -110,7 +120,9 @@ export function shadowRests(gems: ReadonlyArray<{ numeral: number }>, progress: 
     const p = progress + 1;
     return { progress: p, event: p === gems.length ? "done" : "lit" };
   }
-  return { progress: 0, event: "wrong" };
+  // A gem out of turn: nothing while the sequence has not begun (the first crank from the start often
+  // rests on one), otherwise everything starts over.
+  return progress ? { progress: 0, event: "wrong" } : { progress, event: "none" };
 }
 
 /** Which gems burn with `progress` of them lit: the first ones in order. */

@@ -74,17 +74,21 @@ describe("the dial", () => {
     expect(geo.gems.map((g) => g.color)).toEqual(["topaz", "ruby", "sapphire"]);
     expect(geo.stopped).toBe(7);
     expect(geo.shadow.from).toBe(4);
-    expect(geo.shadow.length).toBeCloseTo(9.3);
-    expect(geo.shadow.width).toBeCloseTo(6.8);
+    // A clock hand: narrow whatever the tower's girth, dark, out past the ring.
+    expect(geo.shadow.length).toBeCloseTo(9.6);
+    expect(geo.shadow.width).toBeCloseTo(1.2);
+    expect(geo.shadow.alpha).toBeGreaterThan(0.75);
   });
-  it("lights the gems in their order, puts them out on a gem out of turn, and ignores plain numerals", () => {
+  it("lights the gems in their order, starts over on a gem out of turn once one burns, and ignores plain numerals", () => {
     expect(shadowRests(gems, 0, 12)).toEqual({ progress: 0, event: "none" });
     expect(shadowRests(gems, 0, 11)).toEqual({ progress: 1, event: "lit" });
     expect(shadowRests(gems, 1, 2)).toEqual({ progress: 1, event: "none" });
     expect(shadowRests(gems, 1, 3)).toEqual({ progress: 2, event: "lit" });
     expect(shadowRests(gems, 2, 8)).toEqual({ progress: 3, event: "done" });
-    expect(shadowRests(gems, 0, 3)).toEqual({ progress: 0, event: "wrong" });
+    // Before anything burns a gem out of turn does nothing (the first crank from the start often rests on one).
+    expect(shadowRests(gems, 0, 3)).toEqual({ progress: 0, event: "none" });
     expect(shadowRests(gems, 1, 8)).toEqual({ progress: 0, event: "wrong" });
+    expect(shadowRests(gems, 2, 11)).toEqual({ progress: 2, event: "none" });
     // Resting again on a gem already lit changes nothing; once solved, nothing does.
     expect(shadowRests(gems, 2, 11)).toEqual({ progress: 2, event: "none" });
     expect(shadowRests(gems, 3, 3)).toEqual({ progress: 3, event: "none" });

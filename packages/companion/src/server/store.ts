@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile, stat } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import {
-  adoptSavedMap, allHotSpots, areaPlan, Catalog, diffMaps, generate, GENRE_SETTINGS, hotspotPlan, parseCity, placePeople, PlanError, shelterOf, toFoundryScene, TRADES, validatePlan, ZONE_TYPES,
-  type Box, type Person, type City, type HotSpot, type Pt,
+  adoptSavedMap, allHotSpots, areaPlan, Catalog, diffMaps, generate, GENRE_SETTINGS, hotspotPlan, parseCity, placePeople, PlanError, shadowStyle, shelterOf, toFoundryScene, TRADES, validatePlan, ZONE_TYPES,
+  type Box, type Person, type City, type HotSpot, type Pt, type SundialShadow,
   type AssetIndex, type Directive, type FoundrySceneData, type GeneratedMap, type GeneratedVersion, type Genre, type Lock, type RoundTripResult, type ScenePlan,
 } from "@gmm/core";
 import sharp from "sharp";
@@ -61,6 +61,24 @@ export interface Label {
   zone: string;
   x: number;
   y: number;
+}
+
+/**
+ * A sundial's shadow as a clock hand, on the upper half of an image twice its reach (the tile pivots on
+ * its centre, the tower): a short straight shank from the tower's wall, then a straight taper to a point
+ * past the ring. Dark and crisp, fading only at the very tip.
+ */
+export async function drawShadow(sh: SundialShadow, pps: number): Promise<Buffer> {
+  const L = Math.max(pps, Math.round(sh.length * pps)), W = Math.max(16, Math.round(sh.width * pps * 1.25));
+  const cx = W / 2, yWall = L - sh.from * pps, yTip = Math.max(2, L * 0.02);
+  const half = (sh.width * pps) / 2;
+  const yShoulder = yWall - (yWall - yTip) * 0.18;
+  const f = (n: number) => n.toFixed(1);
+  const a = sh.alpha.toFixed(2);
+  const svg = `<svg width="${W}" height="${2 * L}" xmlns="http://www.w3.org/2000/svg">`
+    + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#07070b" stop-opacity="${a}"/><stop offset="0.86" stop-color="#07070b" stop-opacity="${a}"/><stop offset="1" stop-color="#07070b" stop-opacity="0.2"/></linearGradient></defs>`
+    + `<path d="M${f(cx - half)} ${f(yWall)} L${f(cx + half)} ${f(yWall)} L${f(cx + half)} ${f(yShoulder)} L${f(cx)} ${f(yTip)} L${f(cx - half)} ${f(yShoulder)} Z" fill="url(#g)"/></svg>`;
+  return sharp(Buffer.from(svg)).blur(0.6).png().toBuffer();
 }
 
 export class MapStore {
@@ -249,14 +267,8 @@ export class MapStore {
     const v = this.version(id, version);
     const sh = v.sundial?.shadow;
     if (!sh) throw new Error(`map ${id} has no sundial`);
-    const L = Math.max(pps, Math.round(sh.length * pps)), W = Math.max(16, Math.round(sh.width * pps * 1.25));
-    const cx = W / 2, yWall = L - sh.from * pps, yTip = Math.max(2, L * 0.03);
-    const wallHalf = (sh.width * pps) / 2, tipHalf = wallHalf * 0.6;
-    const f = (n: number) => n.toFixed(1);
-    const svg = `<svg width="${W}" height="${2 * L}" xmlns="http://www.w3.org/2000/svg">`
-      + `<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0b0a10" stop-opacity="${sh.alpha.toFixed(2)}"/><stop offset="0.8" stop-color="#0b0a10" stop-opacity="${(sh.alpha * 0.8).toFixed(2)}"/><stop offset="1" stop-color="#0b0a10" stop-opacity="0"/></linearGradient></defs>`
-      + `<path d="M${f(cx - wallHalf)} ${f(yWall)} L${f(cx + wallHalf)} ${f(yWall)} L${f(cx + tipHalf)} ${f(yTip + tipHalf)} A${f(tipHalf)} ${f(tipHalf)} 0 0 0 ${f(cx - tipHalf)} ${f(yTip + tipHalf)} Z" fill="url(#g)"/></svg>`;
-    return sharp(Buffer.from(svg)).blur(Math.max(0.8, wallHalf * 0.08)).png().toBuffer();
+    // The look is the code's, not the saved map's: a dial drawn before the clock-hand look gets it too.
+    return drawShadow({ from: sh.from, ...shadowStyle(v.sundial!.radius) }, pps);
   }
 
   /** Townsfolk for a built map, in scene pixels (token top-left corners), with the way each faces as a token rotation. */

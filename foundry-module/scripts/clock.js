@@ -39,6 +39,20 @@ function secondsIntoDay() {
   return ((game.time.worldTime % day) + day) % day;
 }
 
+/** Seconds in one hour of the world's calendar. */
+export function hourSeconds() {
+  const u = units();
+  return u.spm * u.mph;
+}
+/** Hours into the day on the world clock, with the fraction. */
+export function hoursIntoDay() {
+  return secondsIntoDay() / hourSeconds();
+}
+/** The world clock in words (time of day and date), for the sundial. */
+export function clockLabel() {
+  return `${hhmm(secondsIntoDay())}, ${today().short}`;
+}
+
 /** The segment the world clock is in now (0 to 15, 0 = the first of the day). */
 export const currentSegment = () => segmentOf(secondsIntoDay(), secondsPerDay());
 /** The segment counted from the start of world time: changes with every step and every skip. */

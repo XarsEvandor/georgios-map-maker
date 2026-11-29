@@ -3,8 +3,9 @@
  * flags, where the tower's one shadow stands, how many gems burn, and the gems in the order the
  * shadow has to rest on them (the GM's secret). The shadow is a tile pivoting on the tower; each
  * gem has a hidden light; the gate to the stair is a locked door wall. The GM cranks the shadow
- * here, one numeral at a time: the next gem in order lights when the shadow rests on it, a gem out
- * of turn puts them all out, and with every gem burning the gate's lock turns. No companion needed.
+ * here, one numeral at a time, forward or back: the next gem in order lights when the shadow rests
+ * on it, a gem out of turn puts them all out. The gate is the GM's to open by hand (right-click the
+ * door) when the table gets there; the crank never touches it. No companion needed.
  */
 
 import { MODULE_ID } from "./lib.js";
@@ -47,8 +48,8 @@ export async function crank(steps = 1, scene = canvas?.scene) {
 }
 
 /**
- * Puts the shadow on `shadow` (a numeral) with `progress` gems lit, on the scene: the tile turns,
- * the first `progress` gems show their light, the gate is locked unless every gem burns.
+ * Puts the shadow on `shadow` (a numeral) with `progress` gems lit, on the scene: the tile turns
+ * and the first `progress` gems show their light. The gate is left as the GM set it.
  */
 export async function setShadow({ shadow, progress }, scene = canvas?.scene, event = "set") {
   const sd = sundialOf(scene);
@@ -63,24 +64,21 @@ export async function setShadow({ shadow, progress }, scene = canvas?.scene, eve
     return { _id: l.id, hidden: !(order >= 1 && order <= lit) };
   });
   if (lights.length) await scene.updateEmbeddedDocuments("AmbientLight", lights);
-  const open = lit >= sd.gems.length;
-  const ds = open ? CONST.WALL_DOOR_STATES.CLOSED : CONST.WALL_DOOR_STATES.LOCKED;
-  const gates = scene.walls.filter((w) => w.getFlag(MODULE_ID, "sundial")?.gate && w.ds !== ds && w.ds !== CONST.WALL_DOOR_STATES.OPEN).map((w) => ({ _id: w.id, ds }));
-  if (gates.length) await scene.updateEmbeddedDocuments("Wall", gates);
+  const done = lit >= sd.gems.length;
   await scene.setFlag(MODULE_ID, "sundial", { ...sd, shadow: numeral, progress: lit });
   const gem = sd.gems[lit - 1];
   const said = {
     lit: `The ${gem?.color ?? ""} gem burns steady (${lit} of ${sd.gems.length}).`,
-    done: "Every gem burns steady: the gate's lock turns.",
+    done: "Every gem burns steady: the puzzle is solved.",
     wrong: "The gems go dark.",
     none: lit ? `${lit} of ${sd.gems.length} steady.` : "The gems stay dark.",
-    set: open ? "Every gem burns; the gate is open." : lit ? `${lit} of ${sd.gems.length} steady.` : "The gems are dark; the gate is locked.",
+    set: done ? "Every gem burns steady." : lit ? `${lit} of ${sd.gems.length} steady.` : "The gems are dark.",
   }[event] ?? "";
   ui.notifications.info(`Sundial: the shadow rests on ${ROMAN[numeral - 1]}. ${said}`);
   return { shadow: numeral, progress: lit, event };
 }
 
-/** Back to the start: the shadow where the map put it, the gems dark, the gate locked. */
+/** Back to the start: the shadow where the map put it, the gems dark. */
 export async function resetSundial(scene = canvas?.scene) {
   const sd = sundialOf(scene);
   if (!sd) throw new Error("this scene has no sundial");
@@ -100,8 +98,8 @@ export function sundialDialog() {
       const shadow = d.shadow ?? d.stopped, lit = d.progress ?? 0;
       const row = `<div class="gmm-sundial-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button type="button" data-steps="-1" title="Crank back one numeral">&larr; back</button><span>shadow on <b style="font-size:1.3em">${ROMAN[shadow - 1]}</b></span><button type="button" data-steps="1" title="Crank forward one numeral">forward &rarr;</button></div>`;
       const gems = d.gems.map((g, i) => `<span style="color:${i < lit ? "#e8c84a" : "#777"}">${i + 1}. ${g.color} ${ROMAN[g.numeral - 1]}${i < lit ? " (lit)" : ""}</span>`).join(" &middot; ");
-      const gate = lit >= d.gems.length ? "the gate's lock has turned" : "the gate is locked";
-      return `<section class="gmm-sundial-body" style="padding:6px 8px;display:flex;flex-direction:column;gap:6px">${row}<p style="margin:4px 0 0">${gems}</p><p style="margin:0;font-size:0.9em">${lit} of ${d.gems.length} steady; ${gate}.</p><p style="margin:0;font-size:0.85em;opacity:0.8">Secret: the shadow must rest on them in that order.</p><div style="display:flex;justify-content:flex-end"><button type="button" data-reset="1" title="Shadow back where the map put it, gems dark, gate locked">reset</button></div></section>`;
+      const state = lit >= d.gems.length ? "solved" : `${lit} of ${d.gems.length} steady`;
+      return `<section class="gmm-sundial-body" style="padding:6px 8px;display:flex;flex-direction:column;gap:6px">${row}<p style="margin:4px 0 0">${gems}</p><p style="margin:0;font-size:0.9em">${state}. The gate is yours to open (right-click the door).</p><p style="margin:0;font-size:0.85em;opacity:0.8">Secret: the shadow must rest on them in that order, forward or back.</p><div style="display:flex;justify-content:flex-end"><button type="button" data-reset="1" title="Shadow back where the map put it, gems dark">reset</button></div></section>`;
     }
     _replaceHTML(html, content) {
       content.innerHTML = html;

@@ -147,8 +147,9 @@ describe("the map", () => {
     const up = toFoundryScene(plaza.map, { name: "plaza", pps: 100, sundial: sd, doors: Object.fromEntries(Object.entries(plaza.elements).filter(([, e]) => e.kind === "door").map(([nid, e]) => [nid, { key: e.key, state: e.state, width: e.width }])) });
     expect(up.tiles!.map((t) => [t.texture.src, t.rotation])).toEqual([["shadow", 210]]);
     const t = up.tiles![0]!;
-    expect(t.x + t.width / 2).toBeCloseTo(sd.at[0] * 100, -1);
-    expect(t.y + t.height / 2).toBeCloseTo(sd.at[1] * 100, -1);
+    // Foundry 14 places a tile by its anchor (the centre): the tile's x and y are the pivot.
+    expect([t.x, t.y]).toEqual([Math.round(sd.at[0] * 100), Math.round(sd.at[1] * 100)]);
+    expect(t.height).toBeGreaterThan(sd.radius * 100 * 2);
     const gemLights = up.lights.filter((l) => l.hidden);
     expect(gemLights).toHaveLength(3);
     expect(gemLights.map((l) => l.config.color)).toEqual(["#e0a31f", "#b3202e", "#2b55b8"]);

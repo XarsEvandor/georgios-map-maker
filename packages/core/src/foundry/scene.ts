@@ -119,9 +119,10 @@ export interface SceneOptions {
 /**
  * A sundial's Foundry side: the tower's shadow as a tile twice its reach, pivoting on the tower (its
  * image has the shadow on the upper half, from the tower's wall out, so turning the tile turns the
- * shadow round the tower); a hidden coloured light under each gem; the frozen cast as tokens; and in
- * the scene flags what the crank needs: where the shadow stands, how many gems burn, and the gems in
- * their order (the GM's secret).
+ * shadow round the tower; Foundry 14 places a tile by its anchor, the centre, so x and y are the
+ * pivot itself); a hidden coloured light under each gem; the frozen cast as tokens; and in the scene
+ * flags what the crank needs: where the shadow stands, how many gems burn, and the gems in their
+ * order (the GM's secret). The gate stays locked whatever the gems do: the GM opens it by hand.
  */
 function sundialScene(sd: SundialOut, pps: number, dist: number): Pick<FoundrySceneData, "tiles" | "tokens" | "flags"> & { lights: FoundryLight[] } {
   const P = (p: [number, number]): [number, number] => [Math.round(p[0] * pps), Math.round(p[1] * pps)];
@@ -130,7 +131,7 @@ function sundialScene(sd: SundialOut, pps: number, dist: number): Pick<FoundrySc
   const L = Math.max(pps, Math.round(sd.shadow.length * pps));
   const W = Math.max(16, Math.round(sd.shadow.width * pps * 1.25));
   const tiles: FoundryTile[] = [
-    { x: cx - Math.round(W / 2), y: cy - L, width: W, height: 2 * L, rotation: shadowRotation(sd.stopped), alpha: 1, sort: 10, texture: { src: "shadow" }, flags: flag({ shadow: true, numeral: sd.stopped, pivot: [cx, cy] }) },
+    { x: cx, y: cy, width: W, height: 2 * L, rotation: shadowRotation(sd.stopped), alpha: 1, sort: 10, texture: { src: "shadow" }, flags: flag({ shadow: true, numeral: sd.stopped, pivot: [cx, cy] }) },
   ];
   const lights: FoundryLight[] = sd.gems.map((g, i) => {
     const [x, y] = P(g.at);

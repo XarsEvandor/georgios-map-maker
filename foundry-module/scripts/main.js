@@ -5,7 +5,7 @@
 
 import { CompanionClient, MODULE_ID, esc, latestMap, leafFileName, miniMarkdown, renderFileName, sceneData, shadowFileName, withLeafTextures } from "./lib.js";
 import { placeCast } from "./people.js";
-import { crank, ensureSundialMacro, resetSundial, setShadow, sundialDialog, sundialOf } from "./sundial.js";
+import { crank, ensureSundialMacro, resetSundial, rewind, setShadow, sundialDialog, sundialOf } from "./sundial.js";
 import { importDialog, importWorld, listWorlds, refreshWorldMaps } from "./worlds.js";
 import { attachStats, PEOPLE_LOOK, populate, ringUp, statsPossible } from "./people.js";
 import { registerAreaTool } from "./area-tool.js";
@@ -864,8 +864,8 @@ Hooks.once("ready", () => {
       const folder = await folderFor(cityScene.getFlag(MODULE_ID, "cityName") ?? cityScene.name);
       return buildPlace(client(), cityScene, cityKey, placeId, { hotspot: placeId }, folder, undefined);
     },
-    // The sundial at the table: crank the shadow, set it, put it back, open the little window, read a scene's sundial.
-    sundial: { crank, set: setShadow, reset: resetSundial, dialog: sundialDialog, of: sundialOf },
+    // The sundial at the table: crank the shadow, set it, put it back, take a round from the frozen, open the little window, read a scene's sundial.
+    sundial: { crank, set: setShadow, reset: resetSundial, rewind, dialog: sundialDialog, of: sundialOf },
   };
   if (game.user.isGM && game.users.activeGM?.id === game.user.id) {
     importActors()

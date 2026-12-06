@@ -256,7 +256,7 @@ export class MapStore {
     const v = this.version(id, version);
     const doors = Object.fromEntries(Object.entries(v.elements).filter(([, e]) => e.kind === "door").map(([nid, e]) => [nid, { key: e.key, state: e.state, width: e.width, leaf: e.leaf }]));
     const decorative = new Set(Object.entries(v.elements).filter(([, e]) => e.kind === "wall" && /^(quay|pier)#/.test(e.key)).map(([nid]) => nid));
-    return toFoundryScene(v.map, { name: `${s.plan.title ?? s.id} (${v.name})`, pps, doors, decorative, sheltered: v.sheltered ?? shelterOf(s.gen.layout), sundial: v.sundial });
+    return toFoundryScene(v.map, { name: `${s.plan.title ?? s.id} (${v.name})`, pps, doors, decorative, sheltered: v.sheltered ?? shelterOf(s.gen.layout), sundial: v.sundial, blockers: v.blockers });
   }
 
   /**

@@ -16,6 +16,7 @@ import { buildStyles, type Style, type Wear } from "./style";
 import type { City } from "../city/city";
 import { generateStreet } from "../city/street";
 import { generateWar } from "./war";
+import { generateForest, type Blocker } from "./forest";
 import type { SundialOut } from "./sundial";
 
 export interface ElementInfo {
@@ -67,6 +68,8 @@ export interface GeneratedVersion {
   placed: Placed[];
   /** Where the weather stays out (roofed buildings, or all but an enclosed map's approach), in squares. */
   sheltered?: Shelter[];
+  /** Pieces that stop movement and sight in Foundry without a wall drawn on the map (tree trunks, boulders, a wreck), in squares. */
+  blockers?: Blocker[];
   /** The sundial set piece of a street map (gen/sundial.ts): numerals for the renderer; the shadow, gems, gate and cast for Foundry. */
   sundial?: SundialOut;
   notes: string[];
@@ -160,6 +163,7 @@ export function generate(plan: ScenePlan, catalogOrIndex: Catalog | ConstructorP
     return generateStreet(plan, cat, opts.city, { date: opts.date, houses: opts.houses, interiors: opts.interiors });
   }
   if (plan.war) return generateWar(plan, cat, { date: opts.date });
+  if (plan.forest) return generateForest(plan, cat, { date: opts.date });
   const rng = new Rng(plan.seed);
   const layout = layoutBuilding(plan, rng.fork("layout"));
   const roles = new Set<string>();

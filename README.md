@@ -112,6 +112,21 @@ A plan with a `war` field builds an army's camp or the field between armies from
 
 Send the plan with the companion's `maps.setPlan`, then build the scene as usual (`api.buildScene(id, "v1")`).
 
+## Forest maps
+
+A plan with a `forest` field builds a road through woodland from 2MT's forest packs (Forest Treetop, Fallen Tree, Forest Floor, Bandit Ambush, Dwarven Ranch boulders), one square to 5 ft. Ask the panel for "a forest path ambush" or send the plan yourself:
+
+```json
+{ "id": "forest-ambush", "title": "Ambush on the forest road", "seed": 77, "genre": "medieval", "size": { "w": 40, "h": 30 },
+  "levels": [{ "id": "ground", "zones": [{ "id": "woods", "type": "wild.forest" }] }],
+  "forest": { "trees": "sparse", "wreck": "carriage" } }
+```
+
+- **The road** runs edge to edge (`road`: `east-west` or `north-south`, default along the longer side), packed earth painted into the ground with two wheel ruts and worn verges.
+- **The woods** (`trees`: `sparse` default, `medium`, `thick`): live trees and about a third dead ones, trunks far enough apart to move and fight between, groves and glades; fallen trunks, hollow logs, stumps, boulders, bushes, thickets, ferns and forest litter. Nothing that blocks sits hidden under a leafy canopy.
+- **The wreck** (`wreck`: `carriage`; default none): a coach on its side across the middle of the road, wheels in the air, one wheel torn off and rolled away, the shaft snapped, luggage strewn; bushes, logs and boulders gather along both sides of the road there.
+- **In Foundry** every trunk, big boulder and the coach gets a ring of walls that stops movement, sight and light (not sound): real cover. Bushes and logs stay passable, for the GM to rule as half cover or difficult terrain.
+
 ## Command line
 
 ```powershell

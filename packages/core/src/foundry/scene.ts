@@ -5,6 +5,7 @@
 
 import { PX_PER_SQUARE } from "../assets/model";
 import { parseVector2, parseVector2Array, type Vec2 } from "../ddmap/godot";
+import type { Blocker } from "../gen/forest";
 import type { Shelter } from "../gen/layout";
 import { shadowRotation, type SundialOut } from "../gen/sundial";
 
@@ -114,6 +115,8 @@ export interface SceneOptions {
   sheltered?: Shelter[];
   /** The sundial set piece of the map (GeneratedVersion.sundial). */
   sundial?: SundialOut;
+  /** Tree trunks, boulders and wrecks in squares (GeneratedVersion.blockers): walls nobody sees, stopping movement and sight. */
+  blockers?: Blocker[];
 }
 
 /**
@@ -222,6 +225,15 @@ export function toFoundryScene(map: Record<string, any>, opts: SceneOptions): Fo
         }
         walls.push(wall);
       }
+    }
+  }
+  // Trunks, boulders and wrecks: closed rings of walls that stop movement, sight and light, not sound.
+  for (const [i, bl] of (opts.blockers ?? []).entries()) {
+    const pts = bl.points.map(([x, y]) => [Math.round(x * opts.pps), Math.round(y * opts.pps)] as [number, number]);
+    for (let j = 0; j < pts.length; j++) {
+      const a = pts[j]!, b = pts[(j + 1) % pts.length]!;
+      if (a[0] === b[0] && a[1] === b[1]) continue;
+      walls.push({ c: [a[0], a[1], b[0], b[1]], move: SENSE.NORMAL, sight: SENSE.NORMAL, light: SENSE.NORMAL, sound: SENSE.NONE, door: DOOR.NONE, ds: 0, flags: { "georgios-map-maker": { blocker: bl.kind, ring: i } } });
     }
   }
   const lights: FoundryLight[] = (level.lights ?? []).map((l: any) => {

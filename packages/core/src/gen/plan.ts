@@ -142,6 +142,8 @@ export interface ScenePlan {
   street?: { city: string; area: { x: number; y: number; w: number; h: number }; focus?: string };
   /** A war map (gen/war.ts): an army's camp, or the field where armies fight. */
   war?: WarPlan;
+  /** A forest map (gen/forest.ts): a road through woodland, with a wreck across it to ambush from. */
+  forest?: ForestPlan;
   /** A clock dial etched round a tower shown cut open, its one shadow turned by the GM (gen/sundial.ts). Street maps only. */
   sundial?: SundialPlan;
   /** People standing on the map as tokens with stats (the frozen intruders in the tower), placed by the generator. */
@@ -195,6 +197,16 @@ export interface WarPlan {
   machines?: number;
   /** The edge a road leaves the field by (default: an edge no side holds). */
   road?: Side;
+}
+
+/** A road through woodland (gen/forest.ts). */
+export interface ForestPlan {
+  /** How the road crosses the map (default: along its longer side). */
+  road?: "east-west" | "north-south";
+  /** How close the trees stand (default sparse: room to move and fight between the trunks). */
+  trees?: "sparse" | "medium" | "thick";
+  /** What lies across the road at the middle of the map: a coach toppled on its side, with cover gathered along the road there, or nothing (default). */
+  wreck?: "carriage" | "none";
 }
 
 export const LIMITS = {
@@ -266,6 +278,17 @@ export function validatePlan(input: unknown, knownZoneTypes?: Set<string>): Plan
     if (isObj(wr) && wr.road !== undefined && !["north", "south", "east", "west"].includes(String(wr.road))) bad("war.road", "must be north, south, east or west");
     if (isObj(wr) && wr.machines !== undefined && (typeof wr.machines !== "number" || !Number.isInteger(wr.machines) || wr.machines < 0 || wr.machines > 5)) bad("war.machines", "must be a whole number 0..5");
     if (p.street !== undefined) bad("war", "a map is a street map or a war map, not both");
+  }
+  if (p.forest !== undefined) {
+    const fo = p.forest as Record<string, any>;
+    if (!isObj(fo)) bad("forest", "must be an object {road?, trees?, wreck?}");
+    else {
+      for (const k of Object.keys(fo)) if (!["road", "trees", "wreck"].includes(k)) bad(`forest.${k}`, "unknown field (road, trees, wreck)");
+      if (fo.road !== undefined && !["east-west", "north-south"].includes(String(fo.road))) bad("forest.road", "must be east-west or north-south");
+      if (fo.trees !== undefined && !["sparse", "medium", "thick"].includes(String(fo.trees))) bad("forest.trees", "must be sparse, medium or thick");
+      if (fo.wreck !== undefined && !["carriage", "none"].includes(String(fo.wreck))) bad("forest.wreck", "must be carriage or none");
+    }
+    if (p.street !== undefined || p.war !== undefined) bad("forest", "a forest map is not also a street or war map");
   }
   if (p.sundial !== undefined) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -474,6 +474,8 @@ class MapMakerPanel extends foundry.applications.api.ApplicationV2 {
     this.thumbs = new Map();
     this.busy = false;
     this.off = this.c.onMessage((m) => this.onCompanion(m));
+    // Hear map changes (a map made or picked elsewhere) from the start, not only after a chat message.
+    try { this.c.connect(); } catch (e) { console.warn(`${MODULE_ID} | companion socket`, e); }
     // Reopen on the map worked on last, so Build scene works after a reload.
     this.c.rpc("maps.list").then((list) => {
       if (this.mapId) return;
@@ -595,6 +597,8 @@ class MapMakerPanel extends foundry.applications.api.ApplicationV2 {
     this.off?.();
     this.c.ws?.close();
     for (const url of this.thumbs.values()) URL.revokeObjectURL(url);
+    // The next open builds a fresh panel on the newest map (this one's thumbnails are gone).
+    if (panel === this) panel = null;
     return super.close(options);
   }
 }

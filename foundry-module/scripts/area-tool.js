@@ -34,8 +34,8 @@ export function registerAreaTool({ openPanel, onArea, t, openCompanions, routes 
       return {
         name: "georgios",
         order: 20,
-        title: "Georgios' Modules",
-        icon: "georgios-lion",
+        title: "Georgios: Maps",
+        icon: "fa-solid fa-map-location-dot",
         layer: "georgios",
         visible: true,
         activeTool: "georgiosArea",

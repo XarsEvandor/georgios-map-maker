@@ -122,7 +122,8 @@ describe("clicking a route on the world map", () => {
     expect([asked.length, said.at(-1)]).toEqual([0, "GMM.Route.Started:Narkoc"]);
     await click(1005, 1003); // the same town again: nothing
     await click(1000, 210);
-    expect(asked.at(-1)).toMatchObject({ towns: [1, 3], draw: true, pan: false, land: false, image: false });
+    // A clicked way is shown to the players.
+    expect(asked.at(-1)).toMatchObject({ towns: [1, 3], draw: true, reveal: true, pan: false, land: false, image: false });
     await click(1095, 905);
     expect(asked.at(-1)!.towns).toEqual([1, 3, 2]);
     await tripBack(ctx);
@@ -139,5 +140,16 @@ describe("clicking a route on the world map", () => {
     (globalThis as any).canvas.scene = city;
     await click(1000, 1000);
     expect(said.at(-1)).toBe("Route.NotWorldMap");
+  });
+
+  it("a player's clicks clear the way through the GM (the clear they are given), never by deleting drawings", async () => {
+    const cleared: Array<string | undefined> = [];
+    const player = { ...ctx, clear: async (w?: string) => { cleared.push(w); return 0; } };
+    worldMap.drawings = [{ id: "gm-way", sort: 1, flags: { [OWN]: { route: true } }, getFlag: (m: string, k: string) => (k === "route" ? true : undefined) }];
+    await tripClick({ x: 1005, y: 1003 }, { fresh: true, ...player });
+    await tripClick({ x: 1095, y: 905 }, { fresh: true, ...player });
+    expect(cleared.length).toBeGreaterThanOrEqual(1);
+    expect(cleared.every((w) => w === "ogeia-1183")).toBe(true);
+    expect(worldMap.drawings.map((d) => d.id)).toEqual(["gm-way"]);
   });
 });

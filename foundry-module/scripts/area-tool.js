@@ -30,7 +30,30 @@ export function registerAreaTool({ openPanel, onArea, t, openCompanions, routes 
     }
 
     static prepareSceneControls() {
-      if (!game.user.isGM) return null;
+      // Players get the route tools only (their client asks the GM's to measure and draw).
+      if (!game.user.isGM) return {
+        name: "georgios",
+        order: 20,
+        title: "Georgios: Maps",
+        icon: "fa-solid fa-map-location-dot",
+        layer: "georgios",
+        visible: true,
+        activeTool: "georgiosRoute",
+        onChange: (event, active) => {
+          if (active) canvas.georgios?.activate();
+        },
+        tools: {
+          georgiosRoute: {
+            name: "georgiosRoute", order: 2, title: t("Route.Click"), icon: "fa-solid fa-route", visible: true,
+            onChange: (event, active) => { if (active) ui.notifications.info(t("Route.ClickHint")); },
+          },
+          georgiosRouteName: { name: "georgiosRouteName", order: 3, title: t("Route.Title"), icon: "fa-solid fa-signs-post", button: true, visible: true, onChange: () => routes?.byName() },
+          georgiosRouteLand: {
+            name: "georgiosRouteLand", order: 4, title: t("Route.LandToggle"), icon: "fa-solid fa-person-hiking", toggle: true, visible: true,
+            active: routes?.land.get() ?? false, onChange: (event, active) => routes?.land.set(active),
+          },
+        },
+      };
       return {
         name: "georgios",
         order: 20,
@@ -121,14 +144,14 @@ export function registerAreaTool({ openPanel, onArea, t, openCompanions, routes 
 
     /** The Route tool: a click adds the town there to the trip (Shift: starts a new one). */
     _onClickLeft(event) {
-      if (game.activeTool !== "georgiosRoute" || !game.user.isGM) return;
+      if (game.activeTool !== "georgiosRoute") return;
       const p = event.getLocalPosition(canvas.stage);
       routes?.click({ x: p.x, y: p.y }, !!event.shiftKey);
     }
 
     /** The Route tool: a right-click takes the last town back. */
     _onClickRight(event) {
-      if (game.activeTool !== "georgiosRoute" || !game.user.isGM) return;
+      if (game.activeTool !== "georgiosRoute") return;
       routes?.back();
     }
 

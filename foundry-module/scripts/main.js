@@ -34,9 +34,9 @@ async function companionFetch(...args) {
  * unless `reveal`; the view moves to it unless `pan` is false).
  * The world is the current scene's (world map, city or place), else the one imported here.
  */
-async function route({ from = "", to = "", via = [], towns, land = false, image = true, draw = false, reveal = false, pan = true } = {}) {
+async function route({ from = "", to = "", via = [], towns, land = false, image = true, draw = false, reveal = false, pan = true, world: asked } = {}) {
   const worlds = [...new Set(game.scenes.map((s) => s.getFlag(MODULE_ID, "world")).filter(Boolean))];
-  const world = worldOf(canvas.scene) ?? worlds[0];
+  const world = asked ?? worldOf(canvas.scene) ?? worlds[0];
   if (!world) return { found: false, text: "No Map Maker world is imported into this Foundry world, so there is no map to measure." };
   const answer = await client().rpc("maps.route", {
     world, from, to, via: Array.isArray(via) ? via : [via].filter(Boolean), ...(Array.isArray(towns) ? { towns } : {}), land: !!land, image,
@@ -47,6 +47,63 @@ async function route({ from = "", to = "", via = [], towns, land = false, image 
   }
   return answer;
 }
+
+// ---- Players' routes. The companion runs on the GM's machine, out of the players' reach, so a
+// player's client asks the active GM's: the ask goes in a flag on the player's own User (players
+// may change their own), the GM's client measures and draws the way for everyone to see, and the
+// answer comes back in another flag on that User. No socket, so no module.json change.
+const ASK = "routeAsk", ANSWER = "routeAnswer";
+const waiting = new Map();
+const answered = new Set();
+
+/** A player's request to the GM's client: "route" (measure and draw, shown to all) or "clear". */
+function askGM(op, args) {
+  if (!game.users.activeGM) return Promise.reject(new Error(t("Route.NoGM")));
+  const id = foundry.utils.randomID();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      reject(new Error(t("Route.GMSlow")));
+    }, 60_000);
+    waiting.set(id, { resolve, reject, timer });
+    game.user.setFlag(MODULE_ID, ASK, { id, op, args }).catch((e) => {
+      clearTimeout(timer);
+      waiting.delete(id);
+      reject(e);
+    });
+  });
+}
+
+/** The route tools' measure-and-draw for a player: through the GM, the way shown to everyone. */
+const playerRoute = (o = {}) => askGM("route", { ...o, world: worldOf(canvas.scene), image: false, draw: true, reveal: true, pan: false });
+const playerClear = (world) => askGM("clear", { world: world ?? worldOf(canvas.scene) });
+
+Hooks.on("updateUser", async (user, change) => {
+  const ask = change.flags?.[MODULE_ID]?.[ASK];
+  if (ask?.id && !user.isGM && game.user === game.users.activeGM && !answered.has(ask.id)) {
+    answered.add(ask.id);
+    let reply;
+    try {
+      const a = ask.args ?? {};
+      const result = ask.op === "clear"
+        ? await clearRoute(typeof a.world === "string" ? a.world : undefined)
+        : await route({ from: a.from, to: a.to, via: a.via, towns: a.towns, land: !!a.land, world: a.world, image: false, draw: true, reveal: true, pan: false });
+      // The summary only: the way's points stay on the drawings, not in the player's User.
+      const lean = result && typeof result === "object" && result.route ? { ...result, route: { ...result.route, points: undefined, steps: undefined } } : result;
+      reply = { id: ask.id, ok: true, result: lean };
+    } catch (e) {
+      reply = { id: ask.id, ok: false, error: e.message };
+    }
+    await user.setFlag(MODULE_ID, ANSWER, reply);
+  }
+  const ans = change.flags?.[MODULE_ID]?.[ANSWER];
+  if (ans?.id && user.id === game.user.id && waiting.has(ans.id)) {
+    const w = waiting.get(ans.id);
+    waiting.delete(ans.id);
+    clearTimeout(w.timer);
+    ans.ok ? w.resolve(ans.result) : w.reject(new Error(ans.error));
+  }
+});
 
 function client() {
   const url = game.settings.get(MODULE_ID, "companionUrl");
@@ -845,12 +902,13 @@ Hooks.once("init", () => {
   // (Georgios Scribbler adds its buttons to the same group).
   registerAreaTool({
     openPanel, onArea: buildArea, t, openCompanions,
+    // A player's route tools ask the GM's client (askGM); the GM's talk to the companion.
     routes: {
-      byName: () => routeDialog(route, t),
-      click: (point, fresh) => tripClick(point, { fresh, route, t }),
-      back: () => tripBack({ route, t }),
+      byName: () => (game.user.isGM ? routeDialog(route, t) : routeDialog(playerRoute, t, playerClear)),
+      click: (point, fresh) => tripClick(point, { fresh, t, ...(game.user.isGM ? { route } : { route: playerRoute, clear: playerClear }) }),
+      back: () => tripBack({ t, ...(game.user.isGM ? { route } : { route: playerRoute, clear: playerClear }) }),
       off: tripOff,
-      land: { get: tripLand.get, set: (on) => tripLand.set(on, { route, t }) },
+      land: { get: tripLand.get, set: (on) => tripLand.set(on, { t, ...(game.user.isGM ? { route } : { route: playerRoute, clear: playerClear }) }) },
     },
   });
   // The clock bar at the top, and every scene's light following it.

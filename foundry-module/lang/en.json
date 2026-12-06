@@ -122,6 +122,8 @@
       "To": "To",
       "Land": "By land only (no boat)",
       "Reveal": "The players see it too",
+      "NoGM": "Map Maker: the GM is not connected, and only the GM's Foundry can measure a route.",
+      "GMSlow": "Map Maker: the GM's Foundry did not answer. Try again in a moment.",
       "Draw": "Draw the way",
       "Clear": "Clear the way",
       "Cleared": "Map Maker: the way is gone from the world map.",

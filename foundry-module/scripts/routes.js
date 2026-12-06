@@ -2,9 +2,11 @@
  * Ways on the world map. The companion measures the way between towns (through other towns when
  * asked, by land only when asked) and this draws it on the world map scene: a pale halo, the way
  * coloured by kind (red road, orange trail, blue sea, brown open ground), a dot on each town asked
- * for (green start, gold stops, red end) and a label. The drawings are hidden from players until
- * the GM reveals them (the Route dialog's "players see it", or the drawing HUD's eye), and
- * flagged, so the next way replaces them and Clear removes them. The towns come by name (the
+ * for (green start, gold stops, red end) and a label. Ways clicked on the map are shown to the
+ * players; the Route dialog's "players see it" (on to begin with) can keep one hidden, and the
+ * drawing HUD's eye shows it later. The drawings are flagged, so the next way replaces them and
+ * Clear removes them. Players use the tools too: their client asks the GM's (see main.js), which
+ * measures and draws the way for everyone. The towns come by name (the
  * dialog, other modules) or by clicks on the world map (the Route tool: start, stops, end).
  * "Here" is the town of the scene the GM has open.
  */
@@ -188,7 +190,7 @@ export async function tripClick(point, { fresh = false, ...ctx }) {
   if (!town) return ui.notifications.warn(ctx.t("Route.NoTown"));
   const world = flag(scene, "world");
   if (fresh || trip.world !== world) {
-    if (fresh && trip.world) await clearRoute(trip.world);
+    if (fresh && trip.world) await (ctx.clear ?? clearRoute)(trip.world);
     trip.world = world;
     trip.towns = [];
   }
@@ -209,10 +211,10 @@ export function tripOff() {
   clearMarker();
 }
 
-async function drawTrip({ route, t }) {
+async function drawTrip({ route, t, clear = clearRoute }) {
   const towns = trip.towns;
   if (towns.length < 2) {
-    await clearRoute(trip.world);
+    await clear(trip.world);
     if (towns.length === 1) {
       showMarker([towns[0].x, towns[0].y]);
       ui.notifications.info(game.i18n.format("GMM.Route.Started", { town: towns[0].name }));
@@ -221,7 +223,7 @@ async function drawTrip({ route, t }) {
   }
   let answer;
   try {
-    answer = await route({ towns: towns.map((x) => x.id), land: trip.land, image: false, draw: true, pan: false });
+    answer = await route({ towns: towns.map((x) => x.id), land: trip.land, image: false, draw: true, reveal: true, pan: false });
   } catch (e) {
     return ui.notifications.error(`Map Maker: ${e.message}`);
   }
@@ -263,15 +265,16 @@ export async function showRoute(world) {
  * measures and draws the way and shows it in words, Clear removes it.
  * @param {(o: object) => Promise<object>} route  the module's api.route
  */
-export async function routeDialog(route, t) {
+export async function routeDialog(route, t, clear = clearRoute) {
   const DialogV2 = foundry.applications.api.DialogV2;
   const here = hereOf() ?? "";
+  // Players' ways are always shown to everyone; the GM may keep one hidden.
   const content = `<div class="gmm-route-form">
     <label>${esc(t("Route.From"))} <input type="text" name="from" value="${esc(here)}" autofocus></label>
     <label>${esc(t("Route.Via"))} <input type="text" name="via" placeholder="${esc(t("Route.ViaHint"))}"></label>
     <label>${esc(t("Route.To"))} <input type="text" name="to"></label>
     <label class="gmm-check"><input type="checkbox" name="land"> ${esc(t("Route.Land"))}</label>
-    <label class="gmm-check"><input type="checkbox" name="reveal"> ${esc(t("Route.Reveal"))}</label>
+    ${game.user.isGM ? `<label class="gmm-check"><input type="checkbox" name="reveal" checked> ${esc(t("Route.Reveal"))}</label>` : ""}
   </div>`;
   const picked = await DialogV2.wait({
     window: { title: t("Route.Title"), icon: "fa-solid fa-route" },
@@ -284,7 +287,7 @@ export async function routeDialog(route, t) {
   });
   if (!picked) return;
   if (picked.action === "clear") {
-    const n = await clearRoute();
+    const n = await clear(game.user.isGM ? undefined : worldOf(canvas.scene));
     return ui.notifications.info(n ? t("Route.Cleared") : t("Route.NothingToClear"));
   }
   const f = picked.form;
@@ -294,7 +297,7 @@ export async function routeDialog(route, t) {
   const via = String(f.via ?? "").split(/[,;]/).map((s) => s.trim()).filter(Boolean);
   let answer;
   try {
-    answer = await route({ from, to, via, land: !!f.land, reveal: !!f.reveal, image: false, draw: true });
+    answer = await route({ from, to, via, land: !!f.land, reveal: game.user.isGM ? !!f.reveal : true, image: false, draw: true });
   } catch (e) {
     return ui.notifications.error(`Map Maker: ${e.message}`);
   }
